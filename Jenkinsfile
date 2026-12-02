@@ -1,12 +1,14 @@
+
 pipeline {
     agent any
 
     environment {
-        REGISTRY = "localhost:5000"
+        REGISTRY = "localhost:5001"
         IMAGE_NAME = "abh-app"
     }
 
     stages {
+
         stage('1. Checkout Code') {
             steps {
                 checkout scm
@@ -15,7 +17,8 @@ pipeline {
 
         stage('2. Application Build & Test') {
             steps {
-                bat 'C:\\Users\\VVCE\\AppData\\Local\\Programs\\Python\\Python312\\python.exe app.py'
+                bat 'python --version'
+                bat 'python app.py'
             }
         }
 
@@ -36,6 +39,14 @@ pipeline {
     post {
         success {
             echo "Pipeline succeeded! Image ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} is available locally and in the registry."
+        }
+
+        failure {
+            echo "Pipeline failed! Please check the Console Output for errors."
+        }
+
+        always {
+            echo "Jenkins Pipeline execution completed."
         }
     }
 }
