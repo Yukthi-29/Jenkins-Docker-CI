@@ -2,8 +2,10 @@ pipeline {
     agent any
 
     environment {
-        REGISTRY = "localhost:5000"
+        REGISTRY   = "localhost:5000"
         IMAGE_NAME = "abh-app"
+        PYTHON     = "C:\\Users\\HP\\AppData\\Local\\Programs\\Python\\Python314\\python.exe"
+        DOCKER     = "C:\\Users\\HP\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"
     }
 
     stages {
@@ -13,29 +15,41 @@ pipeline {
             }
         }
 
-        stage('2. Application Build & Test') {
+        stage('2. Install Dependencies') {
             steps {
-                bat 'C:\\Users\\VVCE\\AppData\\Local\\Programs\\Python\\Python312\\python.exe app.py'
+                bat '"%PYTHON%" --version'
+                bat '"%PYTHON%" -m pip install --upgrade pip'
+                bat 'if exist requirements.txt "%PYTHON%" -m pip install -r requirements.txt'
             }
         }
 
-        stage('3. Build & Tag Docker Image') {
+        stage('3. Build Docker Image') {
             steps {
-                bat "docker build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${REGISTRY}/${IMAGE_NAME}:latest ."
+                bat '"%DOCKER%" build -t %IMAGE_NAME%:%BUILD_NUMBER% -t %IMAGE_NAME%:latest .'
             }
         }
 
-        stage('4. Push Image to Registry') {
+        stage('4. Tag & Push to Registry') {
             steps {
-                bat "docker push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
-                bat "docker push ${REGISTRY}/${IMAGE_NAME}:latest"
+                bat '"%DOCKER%" tag %IMAGE_NAME%:latest %REGISTRY%/%IMAGE_NAME%:latest'
+                bat '"%DOCKER%" push %REGISTRY%/%IMAGE_NAME%:latest'
+            }
+        }
+
+        stage('5. Run Container') {
+            steps {
+                bat '"%DOCKER%" rm -f %IMAGE_NAME% || exit 0'
+                bat '"%DOCKER%" run -d --name %IMAGE_NAME% -p 5000:5000 %IMAGE_NAME%:latest'
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded! Image ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} is available locally and in the registry."
+            echo "Pipeline succeeded!"
+        }
+        failure {
+            echo "Pipeline failed. Check Jenkins console output."
         }
     }
 }
